@@ -84,11 +84,17 @@ await runBars({
     }
 
     // Flat: enter on the 24-bar momentum trigger, all cash, one order.
+    // The buy is capped by the weight room as well as by the cash on hand:
+    // caps.max_weight_bps is 10000 here, so the cap does not bind on this
+    // competition, but the bot should never ask for more than the caps allow.
     peak = 0n;
     const r = returnBps();
     if (r === null || r < ENTER_BPS) return [];
     if (state.cash <= 0n) return [];
-    const buy: BuyInput = { side: 'buy', symbol: SYMBOL, notional_quote_units: state.cash, max_slippage_bps: MAX_SLIPPAGE_BPS };
+    const room = state.weightRoom(SYMBOL);
+    const notional = state.cash < room ? state.cash : room;
+    if (notional <= 0n) return [];
+    const buy: BuyInput = { side: 'buy', symbol: SYMBOL, notional_quote_units: notional, max_slippage_bps: MAX_SLIPPAGE_BPS };
     return [buy];
   },
 });
